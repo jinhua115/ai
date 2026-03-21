@@ -21,6 +21,6 @@
 		"marked": "^16.0.0",
 		"typescript": "^5.8.3",
 		"workers-mcp": "^0.0.13",
-		"wrangler": "^4.22.0"
+		"wrangler": "^4.76.0"
 	}
 }

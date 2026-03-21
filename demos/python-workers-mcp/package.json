@@ -10,6 +10,6 @@
 		"type-check": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"wrangler": "^4.22.0"
+		"wrangler": "^4.76.0"
 	}
 }
