@@ -38,7 +38,7 @@
 		"tailwindcss": "^4.1.11",
 		"typescript": "^5.8.3",
 		"use-mcp": "^0.0.14",
-		"vite": "^7.0.0",
+		"vite": "^7.3.2",
 		"wrangler": "^4.22.0"
 	}
 }
