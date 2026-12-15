@@ -1,13 +1,11 @@
 Attribute VB_Name = "modLogger"
 '============================================================
-' 模块：modLogger                                         [骨架]
-' 来源：第 3 章 案例 3.2  分级日志器
-' 依赖：clsLogger
-' 说明：clsLogger 的静态门面，业务代码只依赖本模块。
-'       枚举放标准模块才能被全工程引用。
+' 模块名：modLogger
+' 说  明：clsLogger 的静态门面，业务代码直接调用
 '============================================================
 Option Explicit
 
+'--- 日志级别（枚举必须在标准模块中，全工程可见）---
 Public Enum LogLevel
     llDebug = 0
     llInfo = 1
@@ -19,39 +17,53 @@ End Enum
 Private mLogger As clsLogger
 
 Public Property Get Instance() As clsLogger
-    ' TODO 案例 3.2
+    If mLogger Is Nothing Then
+        Set mLogger = New clsLogger
+        mLogger.Init DefaultLogPath(), llInfo
+    End If
+    Set Instance = mLogger
 End Property
 
 Public Sub Init(Optional ByVal path As String = "", Optional ByVal level As LogLevel = llInfo)
-    ' TODO 案例 3.2
+    Set mLogger = New clsLogger
+    If Len(path) = 0 Then path = DefaultLogPath()
+    mLogger.Init path, level
 End Sub
 
 Private Function DefaultLogPath() As String
-    ' TODO 案例 3.2
+    Dim base As String
+    On Error Resume Next
+    base = ThisWorkbook.Path
+    If Len(base) = 0 Then base = Environ$("TEMP")
+    If Len(base) = 0 Then base = "C:\Temp"
+    Err.Clear
+    DefaultLogPath = base & Application.PathSeparator & "logs" & _
+                     Application.PathSeparator & "app_" & _
+                     Format$(Date, "yyyymmdd") & ".log"
 End Function
 
-'--- 注意：Debug 是保留字，所以叫 Debug_ ---
 Public Sub Debug_(ByVal proc As String, ByVal msg As String)
-    ' TODO 案例 3.2
+    Instance.Debug_ proc, msg
 End Sub
 
 Public Sub Info(ByVal proc As String, ByVal msg As String)
-    ' TODO 案例 3.2
+    Instance.Info proc, msg
 End Sub
 
 Public Sub Warn(ByVal proc As String, ByVal msg As String)
-    ' TODO 案例 3.2
+    Instance.Warn proc, msg
 End Sub
 
-'--- 注意：Error 是保留字，所以叫 ErrorLog ---
+'--- 注意：不能命名为 Error，Error 是 VBA 语句保留字 ---
 Public Sub ErrorLog(ByVal proc As String, ByVal msg As String)
-    ' TODO 案例 3.2
+    Instance.Error_ proc, msg
 End Sub
 
 Public Sub Flush()
-    ' TODO 案例 3.2
+    If mLogger Is Nothing Then Exit Sub
+    mLogger.Flush
 End Sub
 
 Public Sub Shutdown()
-    ' TODO 案例 3.2
+    Set mLogger = Nothing
 End Sub

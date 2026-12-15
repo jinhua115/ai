@@ -7,13 +7,24 @@
 
 ## 一、当前状态：骨架
 
-每个文件已包含：VB 工程头、依赖声明、来源章节、**完整的公共接口签名**。
+每个文件都包含：VB 工程头、依赖声明、来源章节、完整的公共接口签名。
 
-过程体内是 `' TODO 案例 X.Y`，对应的实现代码在正文中，粘贴进去即可编译。
+**已完成完整实现的模块（15 个）**——即「核心层」，是其余模块共同依赖的地基层，导入即可用：
 
-例外：`cls/clsList.cls` 是**完整实现**——它依赖 `Attribute VB_UserMemId = -4`，而 VBE 不允许手工输入 `Attribute` 行，只能在文本文件里维护，所以必须整份导入。
+| 模块 | 职责 |
+| --- | --- |
+| `modBench.bas` | 高精度计时 |
+| `modLogger.bas` + `clsLogger.cls` | 分级日志 |
+| `modTrace.bas` + `modError.bas` | 调用栈 + 统一错误出口 |
+| `modRangeIO.bas` + `modArray2D.bas` + `clsStringBuilder.cls` | 数据读写与数组运算 |
+| `clsGuard.cls` + `modGuard.bas` | 资源守卫（自动恢复界面状态） |
+| `clsConfig.cls` + `modApp.bas` | 单例配置中心 |
+| `clsBuffer.cls` + `clsBufferPool.cls` | 缓冲区对象池 |
+| `clsList.cls` | 可枚举集合类（唯一必须整份导入的，依赖 `Attribute` 行）|
 
-如果你希望某些模块直接带完整实现，按章告诉我即可（例如「把第 1、3 章补全」）。
+**其余 36 个仍是骨架**：过程体内是 `' TODO 案例 X.Y`，实现代码在正文对应章节，粘贴即可编译。
+
+需要把某一部分填成完整实现，按章告诉我即可（例如「补全第 5 章」）。
 
 ## 二、导入顺序
 
@@ -36,15 +47,15 @@ VBA 的模块引用是编译期解析的，**导入顺序无所谓**，但编译
 
 | 文件 | 章节 | 状态 |
 | --- | --- | --- |
-| `modBench.bas` | 1.4 | 骨架 |
-| `modRangeIO.bas` | 1.1 | 骨架 |
-| `modArray2D.bas` | 1.2 | 骨架 |
+| `modBench.bas` | 1.4 | **完整** |
+| `modRangeIO.bas` | 1.1 | **完整** |
+| `modArray2D.bas` | 1.2 | **完整** |
 | `modProcessorFactory.bas` | 2.1 | 骨架 |
-| `modApp.bas` | 2.5 | 骨架 |
-| `modTrace.bas` | 3.1 | 骨架 |
-| `modError.bas` | 3.1 | 骨架 |
-| `modLogger.bas` | 3.2 | 骨架 |
-| `modGuard.bas` | 3.3 | 骨架 |
+| `modApp.bas` | 2.5 | **完整** |
+| `modTrace.bas` | 3.1 | **完整** |
+| `modError.bas` | 3.1 | **完整** |
+| `modLogger.bas` | 3.2 | **完整** |
+| `modGuard.bas` | 3.3 | **完整** |
 | `modWin32.bas` | 4.1 | 骨架（API 声明已完整） |
 | `modFileDialog.bas` | 4.2 | 骨架 |
 | `modIni.bas` | 4.3 | 骨架（API 声明已完整） |
@@ -66,14 +77,14 @@ VBA 的模块引用是编译期解析的，**导入顺序无所谓**，但编译
 
 | 文件 | 章节 | 状态 |
 | --- | --- | --- |
-| `clsStringBuilder.cls` | 1.3 | 骨架 |
+| `clsStringBuilder.cls` | 1.3 | **完整** |
 | `IProcessor.cls` / `CsvProcessor.cls` / `JsonProcessor.cls` | 2.1 | 骨架 |
-| `clsBuffer.cls` / `clsBufferPool.cls` | 2.3 | 骨架 |
+| `clsBuffer.cls` / `clsBufferPool.cls` | 2.3 | **完整** |
 | `IObserver.cls` / `clsEventBus.cls` | 2.4 | 骨架 |
-| `clsConfig.cls` | 2.5 | 骨架 |
+| `clsConfig.cls` | 2.5 | **完整** |
 | `clsList.cls` | 2.2 | **完整** |
-| `clsLogger.cls` | 3.2 | 骨架 |
-| `clsGuard.cls` | 3.3 | 骨架 |
+| `clsLogger.cls` | 3.2 | **完整** |
+| `clsGuard.cls` | 3.3 | **完整** |
 | `clsScheduledTask.cls` / `clsScheduler.cls` | 4.4 | 骨架 |
 | `clsDb.cls` | 5.1 / 5.2 | 骨架 |
 | `clsRegex.cls` | 5.3 | 骨架 |

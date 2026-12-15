@@ -7,14 +7,14 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
-
 '============================================================
-' 类模块：clsGuard                                        [骨架]
-' 来源：第 3 章 案例 3.3  资源守卫
-' 依赖：无
-' 说明：等效 try/finally。恢复动作挂在 Class_Terminate 上，
-'       正常退出、Exit Sub、错误冒泡都会触发。
-'       唯一例外：执行了 End 语句 —— 全项目禁用 End。
+' 类模块：clsGuard
+' 说  明：界面/计算状态守卫，等效 try/finally
+' 用  法：
+'   Dim g As clsGuard
+'   Set g = modGuard.Begin
+'   ... 业务代码 ...
+'   Set g = Nothing        ' 提前恢复（可选）
 '============================================================
 Option Explicit
 
@@ -27,25 +27,67 @@ Private mCursor As Long
 Private mSaved As Boolean
 Private mTag As String
 
+'--- 保存当前状态 ---
 Public Sub Capture()
-    ' TODO 案例 3.3
+    If mSaved Then Exit Sub
+
+    On Error Resume Next
+    mScreen = Application.ScreenUpdating
+    mEvents = Application.EnableEvents
+    mAlerts = Application.DisplayAlerts
+    mCalc = Application.Calculation
+    mStatusBar = Application.StatusBar
+    mCursor = Application.Cursor
+    Err.Clear
+
+    mSaved = True
 End Sub
 
-'--- 进入静默模式，返回自身便于 Set g = ...Begin ---
+'--- 进入「静默模式」---
 Public Function Begin(Optional ByVal tag As String = "", _
                       Optional ByVal freezeCalculation As Boolean = True) As clsGuard
-    ' TODO 案例 3.3
+    Capture
+    mTag = tag
+
+    On Error Resume Next
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    Application.DisplayAlerts = False
+    Application.Cursor = xlWait
+    If freezeCalculation Then
+        Application.Calculation = xlCalculationManual
+    End If
+    Err.Clear
+
+    Set Begin = Me
 End Function
 
-'--- 恢复（幂等）。顺序：计算 -> 事件 -> 提示 -> 状态栏 -> 光标 -> 屏幕 ---
+'--- 恢复（幂等，可重复调用）---
+'    顺序有讲究：先恢复计算模式，再恢复事件，最后恢复屏幕刷新，
+'    这样整段恢复过程只产生一次重绘。
 Public Sub Restore()
-    ' TODO 案例 3.3
+    If Not mSaved Then Exit Sub
+
+    On Error Resume Next
+    Application.Calculation = mCalc
+    Application.EnableEvents = mEvents
+    Application.DisplayAlerts = mAlerts
+    Application.StatusBar = mStatusBar
+    Application.Cursor = mCursor
+    Application.ScreenUpdating = mScreen
+    Err.Clear
+
+    mSaved = False
 End Sub
 
+'--- 关键：无论正常退出还是错误冒泡，都会执行 ---
 Private Sub Class_Terminate()
-    ' TODO 案例 3.3
+    Restore
 End Sub
 
+'--- 只恢复计算模式的场景（用于需要事件继续生效的长任务）---
 Public Sub RestoreCalculationOnly()
-    ' TODO 案例 3.3
+    On Error Resume Next
+    Application.Calculation = mCalc
+    Err.Clear
 End Sub

@@ -1,10 +1,13 @@
 Attribute VB_Name = "modBench"
 '============================================================
-' 模块：modBench                                          [骨架]
-' 来源：第 1 章 案例 1.4  高精度性能基准测试框架
-' 依赖：无
-' 说明：QueryPerformanceCounter 取高精度计数器，多次运行取最小值。
-'       被 VBA 工程中多处引用（modError / modTestRunner / clsHttpClient）。
+' 模块名：modBench
+' 说  明：高精度基准测试
+' 用  法：
+'   modBench.BenchStart
+'   ...被测代码...
+'   Debug.Print modBench.BenchElapsedMs
+'
+'   modBench.BenchRun "MyProc", 100, "我的算法"
 '============================================================
 Option Explicit
 
@@ -24,36 +27,87 @@ Private mFreq As Currency
 Private mStart As Currency
 Private mReady As Boolean
 
-'--- 读取计数器频率，只做一次 ---
 Private Sub EnsureFreq()
-    ' TODO 案例 1.4
+    If mReady Then Exit Sub
+    If QueryPerformanceFrequency(mFreq) = 0 Then
+        mFreq = 0
+    End If
+    mReady = True
 End Sub
 
-'--- 开始计时 ---
 Public Sub BenchStart()
-    ' TODO 案例 1.4
+    EnsureFreq
+    QueryPerformanceCounter mStart
 End Sub
 
 '--- 返回自 BenchStart 起的毫秒数 ---
 Public Function BenchElapsedMs() As Double
-    ' TODO 案例 1.4
+    Dim cur As Currency
+    EnsureFreq
+    QueryPerformanceCounter cur
+    If mFreq = 0 Then
+        BenchElapsedMs = (Timer - CSng(mStart)) * 1000#
+    Else
+        BenchElapsedMs = (cur - mStart) / mFreq * 1000#
+    End If
 End Function
 
-'--- 对标准模块中的 Public Sub 做 N 次基准测试 ---
+'============================================================
+' 对标准模块中的 Public Sub 做 N 次基准测试
+'   procName   过程名（不带括号，不带参数）
+'   iterations 迭代次数，建议 >= 20
+'============================================================
 Public Sub BenchRun(ByVal procName As String, _
                     Optional ByVal iterations As Long = 50, _
                     Optional ByVal label As String = "")
-    ' TODO 案例 1.4
+    Dim i As Long
+    Dim t As Double
+    Dim tMin As Double, tMax As Double, tSum As Double
+
+    tMin = 1E+30
+
+    For i = 1 To iterations
+        BenchStart
+        Application.Run procName
+        t = BenchElapsedMs
+        tSum = tSum + t
+        If t < tMin Then tMin = t
+        If t > tMax Then tMax = t
+    Next i
+
+    If Len(label) = 0 Then label = procName
+    Debug.Print String$(60, "-")
+    Debug.Print "用例：" & label & "（" & procName & "）"
+    Debug.Print "  迭代  : " & iterations
+    Debug.Print "  最小  : " & Format$(tMin, "0.000") & " ms"
+    Debug.Print "  平均  : " & Format$(tSum / iterations, "0.000") & " ms"
+    Debug.Print "  最大  : " & Format$(tMax, "0.000") & " ms"
 End Sub
 
-'--- 对比两个过程的耗时倍数 ---
+'--- 对比两个过程，输出倍数 ---
 Public Sub BenchCompare(ByVal procA As String, ByVal procB As String, _
                         Optional ByVal iterations As Long = 50)
-    ' TODO 案例 1.4
+    Dim tA As Double, tB As Double
+    tA = MeasureMin(procA, iterations)
+    tB = MeasureMin(procB, iterations)
+    Debug.Print String$(60, "-")
+    Debug.Print "A = " & procA & "  : " & Format$(tA, "0.000") & " ms"
+    Debug.Print "B = " & procB & "  : " & Format$(tB, "0.000") & " ms"
+    If tB > 0 Then
+        Debug.Print "B / A = " & Format$(tA / tB, "0.00") & " ×（小于 1 表示 B 更快）"
+    End If
 End Sub
 
-'--- 多次运行取最小值（最接近无干扰的真实耗时）---
 Public Function MeasureMin(ByVal procName As String, _
                            Optional ByVal iterations As Long = 50) As Double
-    ' TODO 案例 1.4
+    Dim i As Long, t As Double
+    Dim tMin As Double
+    tMin = 1E+30
+    For i = 1 To iterations
+        BenchStart
+        Application.Run procName
+        t = BenchElapsedMs
+        If t < tMin Then tMin = t
+    Next i
+    MeasureMin = tMin
 End Function

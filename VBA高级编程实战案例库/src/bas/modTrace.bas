@@ -1,10 +1,18 @@
 Attribute VB_Name = "modTrace"
 '============================================================
-' 模块：modTrace                                          [骨架]
-' 来源：第 3 章 案例 3.1  统一错误处理框架
-' 依赖：无
-' 说明：VBA 没有内置调用栈，这里用 Collection 手工维护。
-'       约定：每个公共过程 Enter，在 CleanExit / EH 段 Leave。
+' 模块名：modTrace
+' 说  明：手工调用栈，用于错误日志回溯
+' 用  法：
+'   Sub Foo()
+'       modTrace.Enter "Foo"
+'       On Error GoTo EH
+'       ...
+'   CleanExit:
+'       modTrace.Leave
+'       Exit Sub
+'   EH:
+'       modError.Handle "Foo"
+'   End Sub
 '============================================================
 Option Explicit
 
@@ -12,34 +20,47 @@ Private mStack As Collection
 Private mEnabled As Boolean
 
 Public Property Get Enabled() As Boolean
-    ' TODO 案例 3.1
+    Enabled = mEnabled
 End Property
 
 Public Property Let Enabled(ByVal v As Boolean)
-    ' TODO 案例 3.1
+    mEnabled = v
 End Property
 
 Private Sub EnsureStack()
-    ' TODO 案例 3.1
+    If mStack Is Nothing Then Set mStack = New Collection
 End Sub
 
 Public Sub Enter(ByVal procName As String)
-    ' TODO 案例 3.1
+    If Not mEnabled Then Exit Sub
+    EnsureStack
+    mStack.Add procName
 End Sub
 
 Public Sub Leave()
-    ' TODO 案例 3.1
+    If Not mEnabled Then Exit Sub
+    If mStack Is Nothing Then Exit Sub
+    If mStack.Count > 0 Then mStack.Remove mStack.Count
 End Sub
 
 Public Sub Reset()
-    ' TODO 案例 3.1
+    If mStack Is Nothing Then Exit Sub
+    Set mStack = Nothing
 End Sub
 
 '--- 返回 "A -> B -> C" 形式的调用链 ---
 Public Function StackText() As String
-    ' TODO 案例 3.1
+    Dim i As Long
+    Dim s As String
+    If mStack Is Nothing Then Exit Function
+    For i = 1 To mStack.Count
+        If Len(s) > 0 Then s = s & " -> "
+        s = s & CStr(mStack(i))
+    Next i
+    StackText = s
 End Function
 
 Public Function Depth() As Long
-    ' TODO 案例 3.1
+    If mStack Is Nothing Then Exit Function
+    Depth = mStack.Count
 End Function

@@ -7,13 +7,9 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
-
 '============================================================
-' 类模块：clsBuffer                                       [骨架]
-' 来源：第 2 章 案例 2.3  工厂 + 对象池
-' 依赖：无
-' 说明：可扩容字节缓冲区。Clear 只重置长度、不释放内存，
-'       这是池化复用的关键。
+' 类模块：clsBuffer
+' 说  明：可扩容的字节缓冲区，支持池化复用
 '============================================================
 Option Explicit
 
@@ -22,37 +18,70 @@ Private mSize As Long
 Private mCap As Long
 
 Private Sub Class_Initialize()
-    ' TODO 案例 2.3
+    mCap = 4096
+    ReDim mData(0 To mCap - 1)
+    mSize = 0
 End Sub
 
 Public Property Get Size() As Long
-    ' TODO 案例 2.3
+    Size = mSize
 End Property
 
 Public Property Get Capacity() As Long
-    ' TODO 案例 2.3
+    Capacity = mCap
 End Property
 
+'--- 确保容量足够；倍增扩容 ---
 Public Sub EnsureCapacity(ByVal need As Long)
-    ' TODO 案例 2.3
+    If need <= mCap Then Exit Sub
+    Do While mCap < need
+        mCap = mCap * 2
+    Loop
+    ReDim Preserve mData(0 To mCap - 1)
 End Sub
 
 Public Sub Clear()
-    ' TODO 案例 2.3
+    mSize = 0
 End Sub
 
 Public Sub AppendByte(ByVal b As Byte)
-    ' TODO 案例 2.3
+    If mSize >= mCap Then EnsureCapacity mSize + 1
+    mData(mSize) = b
+    mSize = mSize + 1
 End Sub
 
 Public Sub AppendBytes(ByRef src() As Byte, Optional ByVal count As Long = -1)
-    ' TODO 案例 2.3
+    Dim n As Long
+    If count < 0 Then n = UBound(src) - LBound(src) + 1 Else n = count
+    If n <= 0 Then Exit Sub
+    EnsureCapacity mSize + n
+    Dim i As Long
+    For i = 0 To n - 1
+        mData(mSize + i) = src(LBound(src) + i)
+    Next i
+    mSize = mSize + n
 End Sub
 
+'--- 拷贝出结果（切片长度，避免调用方拿到整个容量）---
 Public Function ToArray() As Byte()
-    ' TODO 案例 2.3
+    Dim out() As Byte
+    If mSize = 0 Then
+        ReDim out(0 To 0)
+        ToArray = out
+        Exit Function
+    End If
+    ReDim out(0 To mSize - 1)
+    Dim i As Long
+    For i = 0 To mSize - 1
+        out(i) = mData(i)
+    Next i
+    ToArray = out
 End Function
 
+'--- 以 ASCII 追加字符串 ---
 Public Sub AppendAscii(ByVal s As String)
-    ' TODO 案例 2.3
+    Dim b() As Byte
+    If Len(s) = 0 Then Exit Sub
+    b = StrConv(s, vbFromUnicode)
+    AppendBytes b
 End Sub
