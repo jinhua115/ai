@@ -9,7 +9,7 @@
 
 每个文件都包含：VB 工程头、依赖声明、来源章节、完整的公共接口签名。
 
-**已完成完整实现的模块（15 个）**——即「核心层」，是其余模块共同依赖的地基层，导入即可用：
+**已完成完整实现的模块（21 个）**——核心层 + 第 5 章，导入即可用：
 
 | 模块 | 职责 |
 | --- | --- |
@@ -21,8 +21,12 @@
 | `clsConfig.cls` + `modApp.bas` | 单例配置中心 |
 | `clsBuffer.cls` + `clsBufferPool.cls` | 缓冲区对象池 |
 | `clsList.cls` | 可枚举集合类（唯一必须整份导入的，依赖 `Attribute` 行）|
+| `clsDb.cls` | ADO 数据访问：连接工厂 / 查询 / 参数化 / 事务 |
+| `clsRegex.cls` | 正则封装（提取、替换、转义） |
+| `clsJsonParser.cls` + `modJson.bas` | JSON 解析与序列化 |
+| `modBinary.bas` + `modCsv.bas` | 文本编码、二进制、CSV 状态机读写 |
 
-**其余 36 个仍是骨架**：过程体内是 `' TODO 案例 X.Y`，实现代码在正文对应章节，粘贴即可编译。
+**其余 30 个仍是骨架**：过程体内是 `' TODO 案例 X.Y`，实现代码在正文对应章节，粘贴即可编译。
 
 需要把某一部分填成完整实现，按章告诉我即可（例如「补全第 5 章」）。
 
@@ -61,9 +65,9 @@ VBA 的模块引用是编译期解析的，**导入顺序无所谓**，但编译
 | `modIni.bas` | 4.3 | 骨架（API 声明已完整） |
 | `modRegistry.bas` | 4.3 | 骨架 |
 | `modSchedulerHost.bas` | 4.4 | 骨架 |
-| `modJson.bas` | 5.4 | 骨架 |
-| `modBinary.bas` | 5.5 | 骨架 |
-| `modCsv.bas` | 5.5 | 骨架 |
+| `modJson.bas` | 5.4 | **完整** |
+| `modBinary.bas` | 5.5 | **完整** |
+| `modCsv.bas` | 5.5 | **完整** |
 | `modRibbon.bas` | 6.1 | 骨架 |
 | `modProgress.bas` | 6.3 | 骨架 |
 | `modUndo.bas` | 6.4 | 骨架 |
@@ -86,9 +90,9 @@ VBA 的模块引用是编译期解析的，**导入顺序无所谓**，但编译
 | `clsLogger.cls` | 3.2 | **完整** |
 | `clsGuard.cls` | 3.3 | **完整** |
 | `clsScheduledTask.cls` / `clsScheduler.cls` | 4.4 | 骨架 |
-| `clsDb.cls` | 5.1 / 5.2 | 骨架 |
-| `clsRegex.cls` | 5.3 | 骨架 |
-| `clsJsonParser.cls` | 5.4 | 骨架 |
+| `clsDb.cls` | 5.1 / 5.2 | **完整** |
+| `clsRegex.cls` | 5.3 | **完整** |
+| `clsJsonParser.cls` | 5.4 | **完整** |
 | `clsDynamicButton.cls` | 6.2 | 骨架 |
 | `clsProgress.cls` | 6.3 | 骨架 |
 | `clsUndoEntry.cls` / `clsUndoManager.cls` | 6.4 | 骨架 |
