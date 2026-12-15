@@ -144,7 +144,7 @@ VBA 集成编辑器（VBE）不允许手动输入 `Attribute` 语句——它只
 3. 用记事本打开，在对应过程上方补 `Attribute` 行；
 4. 删除原类模块，右键 → 导入文件。
 
-本库的 `src/clsList.cls` 已按此格式准备好，可直接导入。
+本库的 `src/cls/clsList.cls` 已按此格式准备好，可直接导入。
 
 ---
 
@@ -207,5 +207,7 @@ VBA高级编程实战案例库/
 ├── ch06-交互与功能区.md
 ├── ch07-工程化与自动化.md
 └── src/
-    └── clsList.cls                可直接导入的类模块（含 Attribute 行）
+    ├── README.md                  导入指南 / 依赖顺序 / 状态清单
+    ├── bas/                       25 个标准模块（.bas，骨架）
+    └── cls/                       26 个类模块（.cls，clsList 为完整实现）
 ```
