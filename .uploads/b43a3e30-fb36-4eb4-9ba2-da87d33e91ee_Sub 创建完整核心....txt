@@ -1,0 +1,628 @@
+Sub 创建完整核心数据表()
+    Dim wsTarget As Worksheet
+    Dim wsRetail As Worksheet, wsWholesale As Worksheet
+    Dim wsMall As Worksheet, wsHearing As Worksheet
+    Dim wsOther As Worksheet, wsExport As Worksheet
+    
+    Dim lastRow As Long, targetRow As Long
+    Dim i As Long
+    Dim businessType As String, isInvoiced As String, taxRate As Double
+    
+    ' 创建或清空目标工作表
+    On Error Resume Next
+    Set wsTarget = ThisWorkbook.Worksheets("Data_销售_完整版")
+    On Error GoTo 0
+    
+    If wsTarget Is Nothing Then
+        Set wsTarget = ThisWorkbook.Worksheets.Add
+        wsTarget.Name = "Data_销售_完整版"
+    Else
+        wsTarget.Cells.Clear
+    End If
+    
+    ' 设置表头（完整版字段）
+    With wsTarget
+        ' 基础信息字段
+        .Range("A1") = "业务类型"
+        .Range("B1") = "是否开票"
+        .Range("C1") = "账期"
+        .Range("D1") = "实际所属期"
+        .Range("E1") = "开票日期"
+        .Range("F1") = "票种"
+        .Range("G1") = "税率"
+        .Range("H1") = "客户名称"
+        .Range("I1") = "收入分类"
+        .Range("J1") = "金额(不含税)"
+        .Range("K1") = "税额"
+        .Range("L1") = "价税合计"
+        
+        ' 出口相关字段
+        .Range("M1") = "是否出口"
+        .Range("N1") = "汇率"
+        .Range("O1") = "原币金额"
+        .Range("P1") = "原币币种"
+        .Range("Q1") = "退税率"
+        .Range("R1") = "免抵退税额"
+        
+        ' 特殊标记字段
+        .Range("S1") = "特殊标记"
+        .Range("T1") = "备注"
+        
+        ' 设置表头格式
+        .Range("A1:T1").Font.Bold = True
+        .Range("A1:T1").Interior.Color = RGB(0, 112, 192)
+        .Range("A1:T1").Font.Color = RGB(255, 255, 255)
+    End With
+    
+    targetRow = 2
+    
+    ' =========================================================
+    ' 1. 处理门店零售开票数据
+    ' =========================================================
+    Set wsRetail = ThisWorkbook.Worksheets("门店零售开票明细")
+    If Not wsRetail Is Nothing Then
+        lastRow = wsRetail.Cells(wsRetail.Rows.Count, "A").End(xlUp).Row
+        
+        For i = 2 To lastRow
+            If wsRetail.Cells(i, "A").Value <> "" Then
+                ' 判断是否开票
+                If wsRetail.Cells(i, "C").Value = "未开" Then
+                    isInvoiced = "未开票"
+                Else
+                    isInvoiced = "已开票"
+                End If
+                
+                ' 获取税率（直接从税点字段）
+                taxRate = wsRetail.Cells(i, "I").Value
+                If IsNumeric(taxRate) = False Then taxRate = 0.13 ' 默认税率
+                
+                ' 写入数据
+                wsTarget.Cells(targetRow, "A") = "零售"                          ' 业务类型
+                wsTarget.Cells(targetRow, "B") = isInvoiced                      ' 是否开票
+                wsTarget.Cells(targetRow, "C") = "2026年" & wsRetail.Cells(i, "B").Value & "月"  ' 账期
+                wsTarget.Cells(targetRow, "D") = wsRetail.Cells(i, "B").Value    ' 实际所属期
+                wsTarget.Cells(targetRow, "E") = wsRetail.Cells(i, "A").Value    ' 开票日期
+                wsTarget.Cells(targetRow, "F") = wsRetail.Cells(i, "C").Value    ' 票种
+                wsTarget.Cells(targetRow, "G") = taxRate                          ' 税率
+                wsTarget.Cells(targetRow, "H") = wsRetail.Cells(i, "E").Value    ' 客户名称(网点)
+                wsTarget.Cells(targetRow, "I") = "主营业务"                       ' 收入分类
+                wsTarget.Cells(targetRow, "J") = wsRetail.Cells(i, "G").Value    ' 金额
+                wsTarget.Cells(targetRow, "K") = wsRetail.Cells(i, "H").Value    ' 税额
+                wsTarget.Cells(targetRow, "L") = wsRetail.Cells(i, "F").Value    ' 价税合计
+                wsTarget.Cells(targetRow, "M") = "否"                             ' 是否出口
+                wsTarget.Cells(targetRow, "S") = wsRetail.Cells(i, "L").Value    ' 特殊标记(消费卡/平台活动)
+                
+                targetRow = targetRow + 1
+            End If
+        Next i
+    End If
+    
+    ' =========================================================
+    ' 2. 处理互开批发外销数据（包含出口业务）
+    ' =========================================================
+    Set wsWholesale = ThisWorkbook.Worksheets("互开批发外销")
+    If Not wsWholesale Is Nothing Then
+        lastRow = wsWholesale.Cells(wsWholesale.Rows.Count, "A").End(xlUp).Row
+        
+        For i = 2 To lastRow
+            If wsWholesale.Cells(i, "A").Value <> "" Then
+                ' 判断是否开票
+                If wsWholesale.Cells(i, "C").Value = "未开" Then
+                    isInvoiced = "未开票"
+                Else
+                    isInvoiced = "已开票"
+                End If
+                
+                ' 获取税率
+                taxRate = wsWholesale.Cells(i, "H").Value
+                If IsNumeric(taxRate) = False Then taxRate = 0.13
+                
+                ' 判断业务类型和是否出口
+                Dim customer As String
+                Dim isExport As String
+                Dim incomeType As String
+                
+                customer = wsWholesale.Cells(i, "D").Value
+                isExport = "否"
+                incomeType = "主营业务"
+                
+                If customer = "日本三城" Then
+                    businessType = "出口加工"
+                    isExport = "是"
+                    incomeType = "主营业务"
+                ElseIf customer = "嘉定仓库" Then
+                    businessType = "租赁"
+                    incomeType = "其他业务"
+                ElseIf customer = "场地服务" Then
+                    businessType = "场地服务"
+                    incomeType = "其他业务"
+                ElseIf customer = "申嘉" Or customer = "梁溪乐易" Then
+                    businessType = "批发"
+                    incomeType = "主营业务"
+                ElseIf customer = "久光" Or customer = "嘉联" Then
+                    businessType = "商场"
+                    incomeType = "主营业务"
+                Else
+                    businessType = "批发"
+                    incomeType = "主营业务"
+                End If
+                
+                ' 写入数据
+                wsTarget.Cells(targetRow, "A") = businessType                     ' 业务类型
+                wsTarget.Cells(targetRow, "B") = isInvoiced                       ' 是否开票
+                wsTarget.Cells(targetRow, "C") = "2026年" & wsWholesale.Cells(i, "B").Value & "月"
+                wsTarget.Cells(targetRow, "D") = wsWholesale.Cells(i, "B").Value  ' 实际所属期
+                wsTarget.Cells(targetRow, "E") = wsWholesale.Cells(i, "A").Value  ' 开票日期
+                wsTarget.Cells(targetRow, "F") = wsWholesale.Cells(i, "C").Value  ' 票种
+                wsTarget.Cells(targetRow, "G") = taxRate                           ' 税率
+                wsTarget.Cells(targetRow, "H") = customer                         ' 客户名称
+                wsTarget.Cells(targetRow, "I") = incomeType                       ' 收入分类
+                wsTarget.Cells(targetRow, "J") = wsWholesale.Cells(i, "F").Value  ' 金额
+                wsTarget.Cells(targetRow, "K") = wsWholesale.Cells(i, "G").Value  ' 税额
+                wsTarget.Cells(targetRow, "L") = wsWholesale.Cells(i, "E").Value  ' 价税合计
+                wsTarget.Cells(targetRow, "M") = isExport                         ' 是否出口
+                
+                targetRow = targetRow + 1
+            End If
+        Next i
+    End If
+    
+    ' =========================================================
+    ' 3. 处理商场销售数据（包含内卖、未开数）
+    ' =========================================================
+    Set wsMall = ThisWorkbook.Worksheets("商场对账")
+    If Not wsMall Is Nothing Then
+        lastRow = wsMall.Cells(wsMall.Rows.Count, "A").End(xlUp).Row
+        
+        For i = 2 To lastRow
+            If wsMall.Cells(i, "A").Value <> "" Then
+                ' 判断是否开票
+                Dim mallTicket As String
+                mallTicket = wsMall.Cells(i, "C").Value
+                If mallTicket = "未开" Then
+                    isInvoiced = "未开票"
+                Else
+                    isInvoiced = "已开票"
+                End If
+                
+                ' 获取税率
+                taxRate = wsMall.Cells(i, "H").Value
+                If IsNumeric(taxRate) = False Then taxRate = 0.13
+                
+                ' 获取商场名称和特殊标记
+                Dim mallName As String
+                Dim specialMark As String
+                mallName = wsMall.Cells(i, "D").Value
+                specialMark = ""
+                
+                If mallName = "久光内" Or mallName = "嘉联内" Then
+                    specialMark = "内卖"
+                ElseIf mallName = "商场未开数" Then
+                    specialMark = "未开数调整"
+                End If
+                
+                ' 写入数据
+                wsTarget.Cells(targetRow, "A") = "商场"                           ' 业务类型
+                wsTarget.Cells(targetRow, "B") = isInvoiced                       ' 是否开票
+                wsTarget.Cells(targetRow, "C") = "2026年" & wsMall.Cells(i, "B").Value & "月"
+                wsTarget.Cells(targetRow, "D") = wsMall.Cells(i, "B").Value      ' 实际所属期
+                wsTarget.Cells(targetRow, "E") = wsMall.Cells(i, "A").Value      ' 开票日期
+                wsTarget.Cells(targetRow, "F") = wsMall.Cells(i, "C").Value      ' 票种
+                wsTarget.Cells(targetRow, "G") = taxRate                          ' 税率
+                wsTarget.Cells(targetRow, "H") = mallName                         ' 商场名称
+                wsTarget.Cells(targetRow, "I") = "主营业务"                       ' 收入分类
+                wsTarget.Cells(targetRow, "J") = wsMall.Cells(i, "F").Value      ' 金额
+                wsTarget.Cells(targetRow, "K") = wsMall.Cells(i, "G").Value      ' 税额
+                wsTarget.Cells(targetRow, "L") = wsMall.Cells(i, "E").Value      ' 价税合计
+                wsTarget.Cells(targetRow, "M") = "否"                             ' 是否出口
+                wsTarget.Cells(targetRow, "S") = specialMark                      ' 特殊标记
+                
+                targetRow = targetRow + 1
+            End If
+        Next i
+    End If
+    
+    ' =========================================================
+    ' 4. 处理直销助听器数据
+    ' =========================================================
+    Set wsHearing = ThisWorkbook.Worksheets("促销助听器")
+    If Not wsHearing Is Nothing Then
+        lastRow = wsHearing.Cells(wsHearing.Rows.Count, "A").End(xlUp).Row
+        
+        For i = 2 To lastRow
+            If wsHearing.Cells(i, "A").Value <> "" Then
+                ' 判断是否开票
+                If wsHearing.Cells(i, "C").Value = "未开" Then
+                    isInvoiced = "未开票"
+                Else
+                    isInvoiced = "已开票"
+                End If
+                
+                ' 获取税率（助听器通常为13%）
+                taxRate = 0.13
+                
+                ' 判断业务子类型
+                Dim hearingType As String
+                hearingType = wsHearing.Cells(i, "D").Value
+                Dim special As String
+                special = ""
+                
+                If hearingType = "久光促销" Then
+                    businessType = "助听器直销"
+                    special = "促销"
+                Else
+                    businessType = "助听器"
+                End If
+                
+                ' 写入数据
+                wsTarget.Cells(targetRow, "A") = businessType                     ' 业务类型
+                wsTarget.Cells(targetRow, "B") = isInvoiced                       ' 是否开票
+                wsTarget.Cells(targetRow, "C") = "2026年" & wsHearing.Cells(i, "B").Value & "月"
+                wsTarget.Cells(targetRow, "D") = wsHearing.Cells(i, "B").Value   ' 实际所属期
+                wsTarget.Cells(targetRow, "E") = wsHearing.Cells(i, "A").Value   ' 开票日期
+                wsTarget.Cells(targetRow, "F") = wsHearing.Cells(i, "C").Value   ' 票种
+                wsTarget.Cells(targetRow, "G") = taxRate                          ' 税率
+                wsTarget.Cells(targetRow, "H") = hearingType                      ' 客户名称
+                wsTarget.Cells(targetRow, "I") = "主营业务"                       ' 收入分类
+                wsTarget.Cells(targetRow, "J") = wsHearing.Cells(i, "F").Value   ' 金额
+                wsTarget.Cells(targetRow, "K") = wsHearing.Cells(i, "G").Value   ' 税额
+                wsTarget.Cells(targetRow, "L") = wsHearing.Cells(i, "E").Value   ' 价税合计
+                wsTarget.Cells(targetRow, "M") = "否"                             ' 是否出口
+                wsTarget.Cells(targetRow, "S") = special                         ' 特殊标记
+                
+                targetRow = targetRow + 1
+            End If
+        Next i
+    End If
+    
+    ' =========================================================
+    ' 5. 处理营业外收入
+    ' =========================================================
+    Set wsOther = ThisWorkbook.Worksheets("营业外收入")
+    If Not wsOther Is Nothing Then
+        lastRow = wsOther.Cells(wsOther.Rows.Count, "A").End(xlUp).Row
+        
+        For i = 2 To lastRow
+            If wsOther.Cells(i, "A").Value <> "" And wsOther.Cells(i, "A").Value <> "汇总" Then
+                ' 获取税率（营业外按不同类别处理）
+                Dim taxMethod As String
+                taxMethod = wsOther.Cells(i, "H").Value
+                
+                If taxMethod = "简易征税" Then
+                    taxRate = 0.02  ' 简易征收率
+                Else
+                    ' 根据营业外类型判断税率
+                    Dim otherType As String
+                    otherType = wsOther.Cells(i, "D").Value
+                    Select Case otherType
+                        Case "固定资产": taxRate = 0.13
+                        Case "其他收入": taxRate = 0.13
+                        Case "税金手续费返还": taxRate = 0.06
+                        Case Else: taxRate = 0.13
+                    End Select
+                End If
+                
+                ' 写入数据
+                wsTarget.Cells(targetRow, "A") = "营业外"                         ' 业务类型
+                wsTarget.Cells(targetRow, "B") = "已开票"                         ' 营业外通常已开票
+                wsTarget.Cells(targetRow, "C") = "2026年" & wsOther.Cells(i, "B").Value & "月"
+                wsTarget.Cells(targetRow, "D") = wsOther.Cells(i, "B").Value     ' 实际所属期
+                wsTarget.Cells(targetRow, "E") = wsOther.Cells(i, "A").Value     ' 开票日期
+                wsTarget.Cells(targetRow, "F") = wsOther.Cells(i, "C").Value     ' 票种
+                wsTarget.Cells(targetRow, "G") = taxRate                          ' 税率
+                wsTarget.Cells(targetRow, "H") = wsOther.Cells(i, "D").Value     ' 营业外类型
+                wsTarget.Cells(targetRow, "I") = "营业外"                         ' 收入分类
+                wsTarget.Cells(targetRow, "J") = wsOther.Cells(i, "F").Value     ' 金额
+                wsTarget.Cells(targetRow, "K") = wsOther.Cells(i, "G").Value     ' 税额
+                wsTarget.Cells(targetRow, "L") = wsOther.Cells(i, "E").Value     ' 价税合计
+                wsTarget.Cells(targetRow, "M") = "否"                             ' 是否出口
+                wsTarget.Cells(targetRow, "S") = taxMethod                       ' 征税方式标记
+                
+                targetRow = targetRow + 1
+            End If
+        Next i
+    End If
+    
+    ' =========================================================
+    ' 6. 处理出口报关数据（补充汇率和免抵退税信息）
+    ' =========================================================
+    Set wsExport = ThisWorkbook.Worksheets("报关信息")
+    If Not wsExport Is Nothing Then
+        lastRow = wsExport.Cells(wsExport.Rows.Count, "A").End(xlUp).Row
+        
+        For i = 2 To lastRow
+            If wsExport.Cells(i, "A").Value <> "" And wsExport.Cells(i, "A").Value <> "汇总" Then
+                ' 查找对应的出口销售记录，更新汇率和免抵退税信息
+                Dim exportDate As Variant
+                exportDate = wsExport.Cells(i, "D").Value
+                
+                ' 这里需要根据出口日期查找并更新对应的销售记录
+                ' 可以通过循环找到匹配的记录并更新M到R列
+                For j = 2 To targetRow - 1
+                    If wsTarget.Cells(j, "M").Value = "是" And _
+                       wsTarget.Cells(j, "D").Value = wsExport.Cells(i, "L").Value Then
+                        ' 更新汇率信息
+                        wsTarget.Cells(j, "N") = wsExport.Cells(i, "F").Value    ' 汇率
+                        wsTarget.Cells(j, "O") = wsExport.Cells(i, "H").Value    ' 原币金额
+                        wsTarget.Cells(j, "P") = "JPY"                           ' 原币币种
+                        wsTarget.Cells(j, "Q") = wsExport.Cells(i, "K").Value    ' 退税率
+                        wsTarget.Cells(j, "R") = wsExport.Cells(i, "M").Value    ' 免抵退税额
+                        Exit For
+                    End If
+                Next j
+            End If
+        Next i
+    End If
+    
+    ' 美化数据表
+    wsTarget.Range("A1").CurrentRegion.Select
+    wsTarget.ListObjects.Add xlSrcRange, wsTarget.Range("A1").CurrentRegion, , xlYes
+    wsTarget.Range("A:T").Columns.AutoFit
+    
+    MsgBox "销售数据合并完成！共合并 " & (targetRow - 2) & " 条记录", vbInformation
+End Sub
+
+Sub 处理账期差异()
+    Dim ws As Worksheet
+    Dim lastRow As Long, i As Long
+    Dim actualMonth As Integer, accountingMonth As Integer
+    Dim invoiceDate As Date
+    
+    Set ws = ThisWorkbook.Worksheets("Data_销售_完整版")
+    lastRow = ws.Cells(ws.Rows.Count, "E").End(xlUp).Row
+    
+    For i = 2 To lastRow
+        ' 获取开票日期
+        If IsDate(ws.Cells(i, "E").Value) Then
+            invoiceDate = ws.Cells(i, "E").Value
+            actualMonth = Month(invoiceDate)  ' 实际发生月
+            
+            ' 根据业务类型和特殊规则确定账期
+            Dim bizType As String
+            bizType = ws.Cells(i, "A").Value
+            
+            Select Case bizType
+                Case "商场"
+                    ' 商场销售：通常下月结算，账期 = 实际月份 + 1
+                    accountingMonth = actualMonth + 1
+                Case "零售"
+                    ' 零售：当月结算，账期 = 实际月份
+                    accountingMonth = actualMonth
+                Case "出口加工"
+                    ' 出口：按出口日期所在月
+                    accountingMonth = actualMonth
+                Case "营业外"
+                    ' 营业外：按开票月
+                    accountingMonth = actualMonth
+                Case Else
+                    accountingMonth = actualMonth
+            End Select
+            
+            ' 更新账期字段
+            ws.Cells(i, "C") = "2026年" & accountingMonth & "月"
+            
+            ' 如果有特殊标记（如内卖、未开数调整），可能需要不同处理
+            If ws.Cells(i, "S").Value = "内卖" Then
+                ws.Cells(i, "C") = "2026年" & actualMonth & "月(内卖)"
+            ElseIf ws.Cells(i, "S").Value = "未开数调整" Then
+                ws.Cells(i, "C") = "2026年" & actualMonth & "月(未开调整)"
+            End If
+        End If
+    Next i
+    
+    MsgBox "账期处理完成！"
+End Sub
+Sub 计算税金汇总()
+    Dim wsData As Worksheet
+    Dim wsTax As Worksheet
+    Dim lastRow As Long
+    Dim i As Long
+    Dim monthNum As Integer
+    
+    Set wsData = ThisWorkbook.Worksheets("Data_销售_完整版")
+    
+    ' 创建税金汇总表
+    On Error Resume Next
+    Set wsTax = ThisWorkbook.Worksheets("税金汇总")
+    On Error GoTo 0
+    
+    If wsTax Is Nothing Then
+        Set wsTax = ThisWorkbook.Worksheets.Add
+        wsTax.Name = "税金汇总"
+    Else
+        wsTax.Cells.Clear
+    End If
+    
+    ' 设置表头
+    wsTax.Range("A1") = "所属期"
+    wsTax.Range("B1") = "主营业务收入(已开票)"
+    wsTax.Range("C1") = "主营业务收入(未开票)"
+    wsTax.Range("D1") = "主营业务收入合计"
+    wsTax.Range("E1") = "销项税额(已开票)"
+    wsTax.Range("F1") = "销项税额(未开票)"
+    wsTax.Range("G1") = "销项税额合计"
+    wsTax.Range("H1") = "出口收入"
+    wsTax.Range("I1") = "免抵退税额"
+    wsTax.Range("J1") = "其他业务收入"
+    wsTax.Range("K1") = "营业外收入"
+    
+    ' 按月份汇总
+    Dim dict As Object
+    Set dict = CreateObject("Scripting.Dictionary")
+    
+    lastRow = wsData.Cells(wsData.Rows.Count, "D").End(xlUp).Row
+    For i = 2 To lastRow
+        monthNum = wsData.Cells(i, "D").Value
+        If Not dict.exists(monthNum) Then
+            dict.Add monthNum, monthNum
+        End If
+    Next i
+    
+    ' 对每个月进行汇总
+    Dim months As Variant
+    months = dict.keys
+    Dim rowNum As Long
+    rowNum = 2
+    
+    For Each Object In months
+        wsTax.Cells(rowNum, "A") = monthNum
+        
+        ' 主营业务收入(已开票) - 使用SUMIFS
+        wsTax.Cells(rowNum, "B") = Application.WorksheetFunction.SumIfs( _
+            wsData.Range("J:J"), wsData.Range("D:D"), monthNum, _
+            wsData.Range("B:B"), "已开票", wsData.Range("I:I"), "主营业务")
+        
+        ' 主营业务收入(未开票)
+        wsTax.Cells(rowNum, "C") = Application.WorksheetFunction.SumIfs( _
+            wsData.Range("J:J"), wsData.Range("D:D"), monthNum, _
+            wsData.Range("B:B"), "未开票", wsData.Range("I:I"), "主营业务")
+        
+        ' 主营业务收入合计
+        wsTax.Cells(rowNum, "D") = wsTax.Cells(rowNum, "B") + wsTax.Cells(rowNum, "C")
+        
+        ' 销项税额(已开票)
+        wsTax.Cells(rowNum, "E") = Application.WorksheetFunction.SumIfs( _
+            wsData.Range("K:K"), wsData.Range("D:D"), monthNum, _
+            wsData.Range("B:B"), "已开票", wsData.Range("I:I"), "主营业务")
+        
+        ' 销项税额(未开票)
+        wsTax.Cells(rowNum, "F") = Application.WorksheetFunction.SumIfs( _
+            wsData.Range("K:K"), wsData.Range("D:D"), monthNum, _
+            wsData.Range("B:B"), "未开票", wsData.Range("I:I"), "主营业务")
+        
+        ' 销项税额合计
+        wsTax.Cells(rowNum, "G") = wsTax.Cells(rowNum, "E") + wsTax.Cells(rowNum, "F")
+        
+        ' 出口收入
+        wsTax.Cells(rowNum, "H") = Application.WorksheetFunction.SumIfs( _
+            wsData.Range("J:J"), wsData.Range("D:D"), monthNum, _
+            wsData.Range("M:M"), "是")
+        
+        ' 免抵退税额
+        wsTax.Cells(rowNum, "I") = Application.WorksheetFunction.SumIfs( _
+            wsData.Range("R:R"), wsData.Range("D:D"), monthNum)
+        
+        ' 其他业务收入
+        wsTax.Cells(rowNum, "J") = Application.WorksheetFunction.SumIfs( _
+            wsData.Range("J:J"), wsData.Range("D:D"), monthNum, _
+            wsData.Range("I:I"), "其他业务")
+        
+        ' 营业外收入
+        wsTax.Cells(rowNum, "K") = Application.WorksheetFunction.SumIfs( _
+            wsData.Range("J:J"), wsData.Range("D:D"), monthNum, _
+            wsData.Range("I:I"), "营业外")
+        
+        rowNum = rowNum + 1
+    Next Object
+    
+    ' 添加汇总行
+    wsTax.Cells(rowNum, "A") = "合计"
+    For col = 2 To 11
+        wsTax.Cells(rowNum, col) = Application.WorksheetFunction.Sum(wsTax.Range(wsTax.Cells(2, col), wsTax.Cells(rowNum - 1, col)))
+    Next col
+    
+    ' 格式化
+    wsTax.Range("A:K").Columns.AutoFit
+    wsTax.Range("A1:K1").Font.Bold = True
+    wsTax.Range("A1:K1").Interior.Color = RGB(0, 112, 192)
+    wsTax.Range("A1:K1").Font.Color = RGB(255, 255, 255)
+    
+    MsgBox "税金汇总完成！"
+End Sub
+Sub 美化数据表()
+    On Error GoTo ErrHandler
+    Dim wsTarget As Worksheet
+    Set wsTarget = ThisWorkbook.Worksheets("Data_销售_完整版")   ' 改成实际工作表名
+    
+    ' 检查数据区域是否存在
+    If wsTarget.Range("A1").CurrentRegion.Rows.Count < 2 Then
+        MsgBox "数据区域至少需要两行（一行标题+一行数据）", vbExclamation
+        Exit Sub
+    End If
+    
+    wsTarget.ListObjects.Add xlSrcRange, wsTarget.Range("A1").CurrentRegion, , xlYes
+    Exit Sub
+    
+ErrHandler:
+    MsgBox "创建表格时出错：" & vbCrLf & Err.Description, vbCritical
+End Sub
+Sub 列出所有表格()
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets("Data_销售_完整版")   ' 改成实际工作表
+    Dim lo As ListObject
+    For Each lo In ws.ListObjects
+        Debug.Print "表格名：" & lo.Name & "  区域：" & lo.Range.Address
+    Next lo
+End Sub
+Sub 美化已有表格()
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets("Data_销售_完整版")
+    
+    ' 假设只有一个表格，直接引用第一个表格
+    Dim lo As ListObject
+    Set lo = ws.ListObjects(1)   ' 或按名称：ws.ListObjects("表1")
+    
+    ' 应用内置样式（可选）
+    lo.TableStyle = "TableStyleMedium9"
+    
+    ' 给表格起个好名字
+    lo.Name = "销售数据表"
+End Sub
+Sub 美化现已有表格()
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets("Data_销售_完整版")
+    
+    ' 假设第一个表格就是你要美化的，也可以按名称指定
+    Dim lo As ListObject
+    Set lo = ws.ListObjects(1)   ' 或者 ws.ListObjects("表1")
+    
+    ' 应用内置样式（可改成你喜欢的样式）
+    lo.TableStyle = "TableStyleMedium9"
+    
+    ' 可选：重命名表格
+    lo.Name = "销售数据表"
+    
+    MsgBox "表格已美化！"
+End Sub
+Sub 列出现所有表格()
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets("Data_销售_完整版")   ' 请确认名称完全一致（注意空格）
+    
+    Dim lo As ListObject
+    For Each lo In ws.ListObjects
+        Debug.Print "表格名：" & lo.Name & "  区域：" & lo.Range.Address
+    Next lo
+End Sub
+Sub 安全美化表格()
+    On Error GoTo ErrHandler
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets("Data_销售_完整版")
+    
+    ' 解除保护（如果有密码，填入密码）
+    If ws.ProtectContents Then ws.Unprotect   ' 注意：如果有密码，这里会失败，需要传入密码
+    
+    Dim rng As Range
+    Set rng = ws.Range("A1").CurrentRegion
+    
+    ' 检查是否已有表格重叠
+    Dim lo As ListObject
+    For Each lo In ws.ListObjects
+        If Not Intersect(rng, lo.Range) Is Nothing Then
+            ' 已有表格，直接美化它
+            lo.TableStyle = "TableStyleMedium9"
+            lo.Name = "销售汇总表"
+            MsgBox "已有表格已美化", vbInformation
+            Exit Sub
+        End If
+    Next lo
+    
+    ' 没有表格，创建新表格
+    ws.ListObjects.Add xlSrcRange, rng, , xlYes
+    MsgBox "表格创建成功", vbInformation
+    Exit Sub
+    
+ErrHandler:
+    MsgBox "错误：" & Err.Description, vbCritical
+End Sub
+
+
